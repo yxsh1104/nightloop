@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Nightloop</title>
+  <link rel="stylesheet" href="styles.css?v=37">
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="home" type="button" aria-label="Nightloop, back to genres">
+      <canvas class="brand-icon" id="brandIcon" aria-hidden="true"></canvas>
+      <span class="wordmark" id="wordmark"></span>
+    </button>
+    <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+    <button class="guide-btn" id="guideBtn" type="button" aria-haspopup="dialog" aria-label="How Nightloop works" title="How Nightloop works"><span class="guide-q" aria-hidden="true">?</span><span class="guide-lbl">Guide</span></button>
+    <button class="ui-snd" id="uiSnd" type="button" aria-pressed="true" aria-label="Interface sounds" title="Interface sounds"></button>
+    <button class="liked-tab" id="likedTab" type="button" aria-label="Liked loops">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <span class="lbl">Liked</span> <span class="count" id="likedCount">0</span>
+    </button>
+  </header>
+
+  <main>
+    <!-- 1. Artists -->
+    <section class="view" id="view-artists">
+      <div class="view-head">
+        <h1>Pick a vibe</h1>
+        <p class="muted">Choose a genre and get 5 dark loops in that style. <a class="link" href="sounds.html">Sound check →</a></p>
+      </div>
+      <div class="wheel intro" id="wheel"></div>
+      <div class="artists" id="artists"></div>
+    </section>
+
+    <!-- 2. Samples -->
+    <section class="view" id="view-samples" hidden>
+      <div class="view-head row">
+        <div>
+          <h1 id="samplesTitle"></h1>
+          <p class="muted" id="samplesSub"></p>
+        </div>
+        <button class="btn" id="regenerate" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Regenerate
+        </button>
+      </div>
+
+      <div class="sample-list" id="sampleList"></div>
+
+      <div class="detail" id="detail" hidden>
+        <div class="detail-head">
+          <div>
+            <h2 id="dName"></h2>
+            <div class="chips" id="dChips"></div>
+          </div>
+          <div class="detail-actions">
+          <button class="btn like-btn" id="dLike" type="button" aria-pressed="false" aria-label="Like this loop"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>Like</span></button>
+          <button class="btn primary" id="chop" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 4v16M10 4v16M16 4v16M20 4v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            Slice &amp; sample
+          </button>
+          </div>
+        </div>
+
+        <div class="wave-wrap" id="dWaveWrap">
+          <canvas id="dWave"></canvas>
+          <div class="playhead" id="dHead"></div>
+          <div class="rendering" id="dRendering" hidden>Rendering…</div>
+        </div>
+
+        <div class="detail-controls">
+          <button class="btn icon play-btn" id="dPlay" type="button" aria-label="Play"></button>
+          <label class="tempo">
+            <span class="lbl">Tempo</span>
+            <input type="range" id="tempo" min="60" max="180" step="1">
+            <input type="number" id="tempoNum" min="60" max="180" aria-label="BPM">
+            <span class="muted small">BPM</span>
+          </label>
+          <button class="btn ghost small" id="tempoReset" type="button">Reset</button>
+        </div>
+
+        <h3 class="sub">Stems</h3>
+        <div class="stems" id="stems"></div>
+
+        <div class="exports">
+          <button class="btn" id="exportMix" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Export loop (WAV)
+          </button>
+          <button class="btn" id="exportStems" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Export all stems (ZIP)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Liked loops -->
+    <section class="view" id="view-liked" hidden>
+      <div class="view-head row">
+        <div>
+          <h1>Liked loops</h1>
+          <p class="muted">Every heart teaches Nightloop what sounds good to you. New loops lean toward what you like, and still stay varied.</p>
+        </div>
+        <button class="btn" id="exportLikes" type="button" title="Download your likes and what the app learned, as JSON">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Export likes (JSON)
+        </button>
+      </div>
+      <div class="learned" id="learned"></div>
+      <div class="liked-filter seg" id="likedFilter" role="radiogroup" aria-label="Filter by genre"></div>
+      <div class="sample-list" id="likedList"></div>
+      <p class="muted empty" id="likedEmpty" hidden>No liked loops yet. Tap the heart on any loop you like.</p>
+    </section>
+
+    <!-- 3. Sampler -->
+    <section class="view" id="view-sampler" hidden>
+      <div class="view-head row">
+        <div>
+          <h1 id="sTitle"></h1>
+          <p class="muted" id="sSub"></p>
+        </div>
+      </div>
+
+      <div class="sampler-controls">
+        <div class="seg" id="sliceBy" role="radiogroup" aria-label="Slice by"></div>
+        <label class="select">
+          <span class="lbl">Source</span>
+          <select id="sliceSource"></select>
+        </label>
+        <div class="seg" id="playMode" role="radiogroup" aria-label="Pad mode">
+          <button type="button" data-v="oneshot" role="radio">One-shot</button>
+          <button type="button" data-v="hold" role="radio">Hold</button>
+        </div>
+        <label class="toggle"><input type="checkbox" id="choke" checked> Choke</label>
+      </div>
+
+      <div class="recorder" id="recorder">
+        <button class="rec-btn" id="recBtn" type="button" aria-pressed="false" title="Record what you play (Space)">
+          <span class="dot" aria-hidden="true"></span><span class="lbl">Record</span>
+        </button>
+        <button class="btn small metro-btn" id="metroBtn" type="button" aria-pressed="false" title="Metronome (M)">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M9 3h6l4 18H5L9 3zM12 15l5-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Metronome
+        </button>
+        <label class="metro-vol" title="Metronome volume">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <input type="range" id="metroVol" min="0" max="1.5" step="0.05" value="1" aria-label="Metronome volume">
+          <span id="metroVolVal" class="vol-val">100%</span>
+        </label>
+        <div class="beat-dots" id="beatDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <span class="rec-bpm" id="recBpm"></span>
+        <label class="toggle"><input type="checkbox" id="countIn" checked> 1-bar count-in</label>
+        <label class="select">
+          <span class="lbl">Quantize</span>
+          <select id="quantize" aria-label="Quantize recorded hits">
+            <option value="0">Off</option>
+            <option value="0.25" selected>1/16</option>
+            <option value="0.5">1/8</option>
+            <option value="1">1/4</option>
+          </select>
+        </label>
+        <span class="rec-status" id="recStatus" role="status" aria-live="polite"></span>
+      </div>
+
+      <div class="wave-wrap slicer" id="sWaveWrap">
+        <canvas id="sWave"></canvas>
+        <div class="slice-hl" id="sliceHl"></div>
+      </div>
+
+      <div class="bank-row">
+        <button class="btn icon ghost" id="bankPrev" type="button" aria-label="Previous bank">‹</button>
+        <span id="bankLabel" class="muted small"></span>
+        <button class="btn icon ghost" id="bankNext" type="button" aria-label="Next bank">›</button>
+      </div>
+
+      <div class="pads" id="pads"></div>
+      <p class="muted small center">Play with your keyboard: <kbd>1</kbd>–<kbd>4</kbd> <kbd>Q</kbd>–<kbd>R</kbd> <kbd>A</kbd>–<kbd>F</kbd> <kbd>Z</kbd>–<kbd>V</kbd> · switch banks with <kbd>←</kbd> <kbd>→</kbd> · record <kbd>Space</kbd> · metronome <kbd>M</kbd></p>
+
+      <div class="takes" id="takesWrap" hidden>
+        <div class="takes-head">
+          <h3 class="sub">Recordings</h3>
+          <button class="btn small" id="takesZip" type="button">
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Download all (ZIP)
+          </button>
+        </div>
+        <div class="take-list" id="takes"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="chopDialog">
+    <form method="dialog">
+      <h2>Slice the loop</h2>
+      <p class="muted small">Cut the loop into equal pieces, like a slicer in your DAW. You can change this later in the sampler.</p>
+      <div class="chop-options" id="chopOptions"></div>
+      <div class="dialog-actions">
+        <button class="btn ghost" value="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="guideDialog" class="guide" aria-labelledby="guideTitle">
+    <form method="dialog">
+      <div class="guide-top">
+        <h2 id="guideTitle">How Nightloop works</h2>
+        <button class="btn ghost icon guide-x" value="close" aria-label="Close guide">✕</button>
+      </div>
+      <p class="muted small">Make dark hip-hop and R&amp;B loops, chop them, and play them like an instrument. No sign-up, everything runs in your browser.</p>
+      <ol class="guide-steps">
+        <li><b>Pick a genre</b><span>Point at the wheel to hear each genre, then click one (or use the arrow keys and Enter).</span></li>
+        <li><b>Get 5 fresh loops</b><span>Press play to listen. Hit <em>Regenerate</em> for a new batch. Every loop is written on the spot, never repeated.</span></li>
+        <li><b>Shape it</b><span>Open a loop to change the tempo, and mute (M) or solo (S) single stems like chords, melody, bass or drums.</span></li>
+        <li><b>Export</b><span>Download the full loop as a WAV, or every stem as a ZIP, ready for your DAW.</span></li>
+        <li><b>Chop &amp; play</b><span><em>Slice &amp; sample</em> cuts the loop into pads. Play them with keys <kbd>1</kbd>–<kbd>4</kbd> <kbd>Q</kbd>–<kbd>R</kbd> <kbd>A</kbd>–<kbd>F</kbd> <kbd>Z</kbd>–<kbd>V</kbd>, record takes with <kbd>Space</kbd>, metronome <kbd>M</kbd>.</span></li>
+        <li><b>Like what you love</b><span>Tap the heart. Nightloop learns your taste and leans new loops toward it. Find them all under <em>Liked</em>.</span></li>
+      </ol>
+      <p class="guide-tip">Tip: click the speaker icon at the top to turn interface sounds on or off.</p>
+      <div class="dialog-actions">
+        <button class="btn primary" value="close">Start making loops</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/background.js?v=37"></script>
+  <script src="js/core.js?v=37"></script>
+  <script src="js/artists.js?v=37"></script>
+  <script src="js/winds.js?v=37"></script>
+  <script src="js/synth.js?v=37"></script>
+  <script src="js/composer.js?v=37"></script>
+  <script src="js/taste.js?v=37"></script>
+  <script src="js/render.js?v=37"></script>
+  <script src="js/sampler.js?v=37"></script>
+  <script src="js/brand.js?v=37"></script>
+  <script src="js/wheel.js?v=37"></script>
+  <script src="js/app.js?v=37"></script>
+</body>
+</html>

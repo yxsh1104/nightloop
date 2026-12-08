@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Sound Check</title>
+  <link rel="stylesheet" href="styles.css?v=37">
+  <style>
+    .sc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .sc { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .sc .btn.icon { border-radius: 50%; width: 40px; height: 40px; flex: none; }
+    .sc.on { border-color: var(--accent); }
+    .sc.on .btn.icon { background: var(--text); color: #0a0a0b; }
+    .sc .nm { font-weight: 600; }
+    .sc .ds { font-size: 12px; color: var(--muted); }
+    .sc-opts { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" style="text-decoration:none">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="18" cy="16" r="3" fill="currentColor"/></svg>
+      Nightloop
+    </a>
+    <nav class="crumbs"><span class="cur">Sound check</span></nav>
+  </header>
+  <main>
+    <div class="view-head">
+      <h1>Sound check</h1>
+      <p class="muted">Hear every instrument on its own, in A minor at 90 BPM. Use this to compare sounds when tweaking the synths.</p>
+    </div>
+    <div class="sc-opts">
+      <label class="toggle"><input type="checkbox" id="wet" checked> Reverb &amp; delay</label>
+      <div class="seg" id="mode" role="radiogroup" aria-label="Demo">
+        <button type="button" data-v="phrase" role="radio" aria-checked="true">Melody</button>
+        <button type="button" data-v="chords" role="radio" aria-checked="false">Chords</button>
+      </div>
+    </div>
+    <div class="sc-grid" id="grid"></div>
+  </main>
+
+  <script src="js/background.js?v=37"></script>
+  <script src="js/core.js?v=37"></script>
+  <script src="js/winds.js?v=37"></script>
+  <script src="js/synth.js?v=37"></script>
+  <script>
+  (() => {
+    const SR = Synth.SR, BPM = 90, step = 60 / BPM / 4;
+    const DESC = {
+      piano: 'Grand piano, two-stage decay', rhodes: 'FM tines, warm drive', bell: 'Struck-bar bells + FM',
+      guitar: 'Neck pickup, clean valve amp', distGuitar: 'Driven amp + cab, wide', choir: '5-voice formant ensemble',
+      vox: 'Pitched-up vocal chops', pad: '7-voice warm supersaw', strings: 'Bowed ensemble',
+      flute: 'Breath vibrato, airy chiff', wavy: 'Gliding auto-tune lead', synthPluck: '80s pluck', sub: '808-style sub',
+      organ: 'Tonewheel drawbars, rotary speaker', harp: 'Plucked concert harp', musicBox: 'Steel comb, glassy and short',
+      marimba: 'Wooden bars, soft mallets', kalimba: 'Thumb piano tines', brass: 'Two trumpets + trombone stabs', sax: 'Growly alto, brightens when pushed', tenorSax: 'Dark, breathy late-night tenor',
+      trumpet: 'Lip-buzz attack, bell resonance', muteTrumpet: 'Harmon mute, nasal and intimate', trombone: 'Warm low brass',
+      panFlute: 'Breathy trap-style pan flute', clarinet: 'Woody, odd-harmonic reed',
+      koto: 'Bright silk string, press-bends', cello: 'Bowed low string', rageLead: 'Wide driven supersaw', glassPad: 'Slow-blooming FM shimmer',
+    };
+    // A minor phrase (16th steps) and chord progression i–VI–iv–v
+    const PHRASE = [[0, 3, 0], [3, 3, 3], [6, 2, 7], [8, 4, 5], [12, 4, 3], [16, 3, 0], [19, 3, -2], [22, 2, 0], [24, 8, 3]];
+    const CHORDS = [[0, 3, 7, 10], [-4, 0, 3, 7], [5, 8, 12, 15], [7, 10, 14, 17]];
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    let current = null, mode = 'phrase';
+
+    async function render(id) {
+      const m = Synth.META[id];
+      const len = id === 'sub' ? 4 : 5.5;
+      const oc = new OfflineAudioContext(2, Math.floor(SR * len), SR);
+      const wet = document.getElementById('wet').checked;
+      const input = Synth.chain(oc, oc.destination, wet ? { reverb: 0.35, size: 2.5, delay: 0.15, delayBeats: 0.75 } : {}, BPM);
+      input.gain.value = 0.6 * m.gain;
+      const root = 57 + Math.round((m.center - 57) / 12) * 12; // A in the instrument's register
+      const v = Synth.voices[id];
+      if (mode === 'chords' && id !== 'sub') {
+        const strum = ['guitar', 'distGuitar', 'koto'].includes(id) ? 0.018 : id === 'harp' ? 0.035 : 0;
+        CHORDS.forEach((ch, i) => ch.forEach((iv, k) => v(oc, input, { midi: root - 12 + iv + (m.center < 66 ? 12 : 0), t: i * 16 * step + k * strum, dur: 15 * step, vel: 0.75 })));
+      } else {
+        let prev = null;
+        PHRASE.forEach(([s, l, iv]) => { const midi = root + iv; v(oc, input, { midi, t: s * step, dur: l * step, vel: 0.85, prev }); prev = midi; });
+      }
+      const b = await oc.startRendering();
+      let pk = 0;
+      for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i])); }
+      if (pk > 0.95) for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= 0.95 / pk; }
+      return b;
+    }
+
+    function stop() {
+      if (current) { try { current.src.stop(); } catch (_) {} current.card.classList.remove('on'); current = null; }
+    }
+    async function play(id, card) {
+      const same = current && current.id === id;
+      stop();
+      if (same) return;
+      if (ctx.state === 'suspended') ctx.resume();
+      card.classList.add('on');
+      const b = await render(id);
+      if (!card.classList.contains('on')) return;
+      const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start();
+      current = { id, src, card };
+      src.onended = () => { if (current && current.src === src) stop(); };
+    }
+
+    const grid = document.getElementById('grid');
+    Object.entries(Synth.META).forEach(([id, m]) => {
+      const card = document.createElement('div');
+      card.className = 'sc';
+      card.innerHTML = `<button class="btn icon" type="button" aria-label="Play ${m.name}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button><div><div class="nm"></div><div class="ds"></div></div>`;
+      card.querySelector('.nm').textContent = m.name;
+      card.querySelector('.ds').textContent = DESC[id] || '';
+      card.querySelector('button').addEventListener('click', () => play(id, card));
+      grid.appendChild(card);
+    });
+    document.getElementById('mode').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      mode = b.dataset.v;
+      [...e.currentTarget.children].forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    });
+  })();
+  </script>
+</body>
+</html>
